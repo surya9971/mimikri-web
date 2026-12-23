@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Join the game · Mimikri</title>
+  <meta name="description" content="Join your friends' Mimikri Team Battle and get your face on the poster." />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="../assets/mimikri-icon-1024.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .join-wrap { position: relative; overflow: hidden; min-height: 100svh; display: grid; place-items: center; padding: 18px 16px; text-align: center; }
+    .join-card {
+      position: relative; z-index: 1; width: 100%; max-width: 420px; padding: 20px 18px;
+      background: var(--paper); border: var(--border); border-radius: var(--radius); box-shadow: 6px 6px 0 var(--ink);
+    }
+    .join-card h1 { font-family: var(--display); font-weight: 400; font-size: 1.8rem; line-height: 1.1; color: var(--vermilion); text-shadow: 2.5px 2.5px 0 var(--mustard); }
+    .sub { margin: 6px 0 14px; font-weight: 700; }
+    #face { display: block; width: 176px; height: 176px; margin: 0 auto; border: 4px solid var(--ink); border-radius: 50%; background: var(--mustard); touch-action: none; }
+    #zoomRow { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; font-weight: 700; font-size: 0.9rem; }
+    #zoom { width: 150px; accent-color: var(--vermilion); }
+    .row { display: flex; gap: 10px; margin: 12px 0 14px; }
+    .row .btn { flex: 1; justify-content: center; padding: 11px 8px; font-size: 1rem; }
+    .pick { position: relative; overflow: hidden; }
+    .pick:focus-within { outline: 3px solid var(--teal); outline-offset: 2px; }
+    .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+    .field { display: block; text-align: left; font-weight: 800; margin-bottom: 10px; }
+    .field small { font-weight: 500; }
+    .field input {
+      display: block; width: 100%; margin-top: 3px; padding: 10px 14px; font: 700 1.05rem var(--body); color: var(--ink);
+      background: #fff; border: var(--border); border-radius: var(--radius);
+    }
+    #go { width: 100%; justify-content: center; font-size: 1.2rem; }
+    #go:disabled { opacity: 0.5; }
+    #error { min-height: 1.4em; margin-top: 10px; font-weight: 700; color: #B3261E; }
+    .small { font-size: 0.85rem; line-height: 1.4; }
+    .stack { display: grid; gap: 14px; justify-items: center; }
+    .done-face { width: 150px; height: 150px; border: 4px solid var(--ink); border-radius: 50%; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="join-wrap">
+    <div class="sunburst"></div>
+    <div class="join-card">
+
+      <form id="form">
+        <h1>JOIN THE GAME</h1>
+        <p class="sub">Get your face on the poster 📸</p>
+        <canvas id="face" width="400" height="400" role="img" aria-label="Your photo"></canvas>
+        <div id="zoomRow" hidden>
+          <label for="zoom">Zoom</label>
+          <input id="zoom" type="range" min="1" max="4" step="0.01" value="1" />
+          <span>Drag to move</span>
+        </div>
+        <div class="row">
+          <label class="btn pick">Selfie<input class="file" type="file" accept="image/*" capture="user" aria-label="Take a selfie" /></label>
+          <label class="btn ghost pick">Gallery<input class="file" type="file" accept="image/*" aria-label="Choose from gallery" /></label>
+        </div>
+        <label class="field">Your name
+          <input id="name" maxlength="14" autocomplete="given-name" placeholder="Priya" />
+        </label>
+        <label class="field">Instagram ID <small>(optional, shown on the poster)</small>
+          <input id="insta" maxlength="31" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="@priya.k" />
+        </label>
+        <button class="btn primary" id="go" type="submit">I'm in! 🎉</button>
+        <p id="error" role="alert"></p>
+        <p class="small">No photo? You'll get a filmi character. Your photo and name go to the phone running this game, which keeps them for next time. Ask its owner to remove you any time.</p>
+      </form>
+
+      <div id="done" class="stack" hidden>
+        <h1>YOU'RE IN!</h1>
+        <img class="done-face" id="doneFace" alt="Your photo" />
+        <p class="sub" style="margin: 0;">Look at the big phone, <span id="doneName"></span> 👀</p>
+        <button class="btn ghost" id="edit" type="button">Change something</button>
+        <p class="small">Want Mimikri on your own phone? It's free.</p>
+        <a class="btn" href="../app/">Get Mimikri</a>
+      </div>
+
+      <div id="over" class="stack" hidden>
+        <h1>CODE EXPIRED</h1>
+        <p class="sub" style="margin: 0;">This game has already started or ended. Scan the code on the big phone again, or ask them to add you there.</p>
+        <a class="btn" href="../app/">Get Mimikri</a>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      // The publishable key: made to be public. What it may do is decided by the
+      // rules in the app repo's supabase/setup.sql. Never put a secret key here.
+      var API = "https://vewdxnvkvouwwohoooyo.supabase.co/rest/v1/rpc/party_join";
+      var KEY = "sb_publishable_tKKLv9lWibwnwa5T_GM6WA_fK1z1Z_9";
+      var $ = function (id) { return document.getElementById(id); };
+      // The code sits after the #, which browsers never send to the website.
+      var code = function () { return location.hash.slice(1); };
+
+      var show = function (id) {
+        ["form", "done", "over"].forEach(function (x) { $(x).hidden = x !== id; });
+        window.scrollTo(0, 0);
+      };
+
+      // Private browsing can refuse storage; joining still works without it.
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem("mimikri.me") || "{}") || {}; } catch (e) {}
+      var newId = function () {
+        var b = crypto.getRandomValues(new Uint8Array(16));
+        b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+        var h = Array.from(b, function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+        return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
+      };
+      // Kept on this phone only, so the same friend isn't added twice next time.
+      saved.guest = saved.guest || newId();
+      $("name").value = saved.name || "";
+      $("insta").value = saved.insta ? "@" + saved.insta : "";
+
+      /* ── Photo: drag and zoom inside the circle, sent as a 400px square ── */
+      var canvas = $("face"), ctx = canvas.getContext("2d"), SIZE = 400;
+      var img = null, zoom = 1, x = 0, y = 0;
+      var draw = function () {
+        ctx.fillStyle = "#F2A007";
+        ctx.fillRect(0, 0, SIZE, SIZE);
+        if (!img) {
+          ctx.fillStyle = "#1E1A16";
+          ctx.beginPath(); ctx.arc(200, 160, 66, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(200, 370, 124, 116, 0, 0, 7); ctx.fill();
+          return;
+        }
+        var s = zoom * Math.max(SIZE / img.naturalWidth, SIZE / img.naturalHeight);
+        var w = img.naturalWidth * s, h = img.naturalHeight * s;
+        // Never let an edge of the photo come inside the circle.
+        x = Math.max(-(w - SIZE) / 2, Math.min((w - SIZE) / 2, x));
+        y = Math.max(-(h - SIZE) / 2, Math.min((h - SIZE) / 2, y));
+        ctx.drawImage(img, (SIZE - w) / 2 + x, (SIZE - h) / 2 + y, w, h);
+      };
+      var use = function (src, after) {
+        var next = new Image();
+        next.onload = function () {
+          img = next; zoom = 1; x = 0; y = 0;
+          $("zoom").value = 1;
+          $("zoomRow").hidden = false;
+          draw();
+          if (after) after();
+        };
+        next.onerror = function () { $("error").textContent = "That photo didn't open. Try another one."; if (after) after(); };
+        next.src = src;
+      };
+      draw();
+      if (saved.photo) use("data:image/jpeg;base64," + saved.photo);
+
+      document.querySelectorAll(".file").forEach(function (input) {
+        input.addEventListener("change", function () {
+          var file = input.files[0];
+          if (!file) return;
+          $("error").textContent = "";
+          var url = URL.createObjectURL(file);
+          use(url, function () { URL.revokeObjectURL(url); });
+          input.value = "";
+        });
+      });
+      $("zoom").addEventListener("input", function () {
+        var z = Number(this.value);
+        x *= z / zoom; y *= z / zoom; zoom = z;
+        draw();
+      });
+      var from = null;
+      canvas.addEventListener("pointerdown", function (e) {
+        if (!img) return;
+        from = { px: e.clientX, py: e.clientY, x: x, y: y };
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener("pointermove", function (e) {
+        if (!from) return;
+        var k = SIZE / canvas.clientWidth;
+        x = from.x + (e.clientX - from.px) * k;
+        y = from.y + (e.clientY - from.py) * k;
+        draw();
+      });
+      ["pointerup", "pointercancel"].forEach(function (n) { canvas.addEventListener(n, function () { from = null; }); });
+
+      var photo = function () {
+        if (!img) return null;
+        // The server takes up to 120,000 characters; a busy photo needs more squeezing.
+        for (var q = 0.82; q > 0.2; q -= 0.15) {
+          var b64 = canvas.toDataURL("image/jpeg", q).split(",")[1];
+          if (b64.length <= 110000) return b64;
+        }
+        return null;
+      };
+
+      /* ── Join ── */
+      $("form").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var name = $("name").value.trim();
+        if (!name) {
+          $("error").textContent = "Add your name so we can call you out!";
+          $("name").focus();
+          return;
+        }
+        var insta = $("insta").value.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 30);
+        var pic = photo();
+        var go = $("go");
+        go.disabled = true; go.textContent = "Joining…"; $("error").textContent = "";
+        var abort = new AbortController();
+        var timer = setTimeout(function () { abort.abort(); }, 20000);
+        try {
+          var res = await fetch(API, {
+            method: "POST",
+            headers: { apikey: KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ p_code: code(), p_guest: saved.guest, p_name: name, p_insta: insta, p_photo: pic }),
+            signal: abort.signal,
+          });
+          if (!res.ok) {
+            var problem = await res.text();
+            if (problem.indexOf("party_closed") >= 0) return show("over");
+            throw new Error(problem);
+          }
+          saved.name = name; saved.insta = insta; saved.photo = pic;
+          try { localStorage.setItem("mimikri.me", JSON.stringify(saved)); } catch (e2) {}
+          $("doneName").textContent = name;
+          $("doneFace").hidden = !pic;
+          if (pic) $("doneFace").src = "data:image/jpeg;base64," + pic;
+          show("done");
+        } catch (err) {
+          $("error").textContent = "That didn't go through. Check your internet and try again.";
+        } finally {
+          clearTimeout(timer);
+          go.disabled = false; go.textContent = "I'm in! 🎉";
+        }
+      });
+      $("edit").addEventListener("click", function () { show("form"); });
+      // Scanning a new code while this page is still open only changes the #.
+      window.addEventListener("hashchange", function () { show(code() ? "form" : "over"); });
+      if (!code()) show("over");
+    })();
+  </script>
+</body>
+</html>
